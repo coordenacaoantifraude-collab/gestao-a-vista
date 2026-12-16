@@ -272,6 +272,10 @@ font-family:'Sora',sans-serif;font-size:.9375rem;line-height:1.5;color:var(--fg)
 .gv-robo li{font-size:.8125rem;display:grid;grid-template-columns:auto 1fr;gap:.45rem;overflow-wrap:anywhere}
 .gv-robo li b{font-weight:600;font-variant-numeric:tabular-nums}.gv-robo li.erro b{color:var(--red-t)}.gv-robo li.aviso b{color:var(--warn)}
 .gv-robo li.resolvido{color:var(--mut)}.gv-robo li.resolvido b{color:var(--mut)}
+.gv-robo .ff{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:.45rem}
+.gv-robo .ff .meta{flex:1 1 10rem}
+.gv-robo .ff .gv-btn{font-size:.8125rem;padding:.3rem .7rem}
+.gv-robo .ff .gv-btn:disabled{opacity:.55;cursor:default}
 .gv-alerts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem}
 .gv-alerts li{display:grid;grid-template-columns:auto 1fr;gap:.7rem;border:1px solid var(--line);border-radius:1rem;padding:.65rem .8rem;background:var(--glass)}
 .gv-alerts li .ai{font-size:1.125rem;margin-top:.1rem;color:var(--mut)}
@@ -738,8 +742,33 @@ function robos(r) {
       });
       c.append(ul);
     } else c.append(h('div', 'meta', 'Nenhum erro ou aviso hoje.'));
+    if (x.robo !== 'gestao-a-vista') c.append(furaFila(x, (r.fila || {})[x.robo]));
     return c;
   }));
+}
+
+// Fura-fila (16/12/2026): pede que o robô de importação rode um ciclo agora, sem esperar os
+// 20-30 min. O monitor no notebook entrega o pedido em até 15 s; o robô começa em até 10 s.
+const FF_TXT = {pedido: 'aguardando o monitor', entregue: 'entregue, o robô começa em segundos',
+  iniciado: 'ciclo começou', expirado: 'o robô não atendeu (ocupado, parado ou pedindo login)'};
+function furaFila(x, p) {
+  const box = h('div', 'ff');
+  const aberto = p && (p.situacao === 'pedido' || p.situacao === 'entregue');
+  const quem = p ? String(p.pedido_por || '').split('@')[0] : '';
+  box.append(h('span', 'meta', !p ? 'Precisa importar antes do próximo ciclo? Fure a fila.'
+    : 'Fura-fila às ' + hhmm(p.pedido_em) + (quem ? ' (' + quem + ')' : '') + ': ' + FF_TXT[p.situacao]
+      + (p.situacao === 'iniciado' && p.iniciado_em ? ' às ' + hhmm(p.iniciado_em) : '')));
+  const b = h('button', 'gv-btn', aberto ? 'Na fila…' : 'Furar fila'); b.type = 'button';
+  b.disabled = aberto || !x.rodando;
+  b.title = !x.rodando ? 'O robô está desligado' : aberto ? 'Já há um pedido em andamento' : 'Rodar um ciclo deste robô agora';
+  b.addEventListener('click', async () => {
+    if (!confirm('Furar a fila do robô ' + x.nome + '?\n\nEle sai da espera e roda um ciclo de importação agora.')) return;
+    b.disabled = true; b.textContent = 'Pedindo…';
+    const erro = await window.gvFurarFila(x.robo);
+    if (erro) { alert('Não foi possível pedir: ' + erro); b.disabled = false; b.textContent = 'Furar fila'; }
+  });
+  box.append(b);
+  return box;
 }
 
 // Produtividade: vem de window.gvProd (carregado no script de login). O banco de dados já filtra:
@@ -873,7 +902,12 @@ if (named && named.dataset && named.dataset.pg) { page = named.dataset.pg; tabs(
       atualizado: deHoje.reduce((a, r) => (r.atualizado_em > a ? r.atualizado_em : a), '') || null};
     // Status dos robôs (aba Robôs). Se falhar, só essa aba mostra o erro.
     const rb = await sb.from('robos_status').select('robo,nome,rodando,situacao,ultima_atividade,eventos,atualizado_em');
-    window.gvRobos = rb.error ? {erro: rb.error.message} : {linhas: rb.data || []};
+    // Fura-fila de hoje: o pedido mais recente de cada robô.
+    const ff = await sb.from('robos_fura_fila').select('robo,situacao,pedido_por,pedido_em,iniciado_em')
+      .gte('pedido_em', new Date(Date.now() - 12 * 3600000).toISOString()).order('pedido_em', {ascending: false}).limit(200);
+    const fila = {};
+    (ff.data || []).forEach((p) => { if (!fila[p.robo]) fila[p.robo] = p; });
+    window.gvRobos = rb.error ? {erro: rb.error.message} : {linhas: rb.data || [], fila};
     dash._carregar(conj);
   }
   const hojeBR = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Sao_Paulo'}).format(new Date());
@@ -892,6 +926,15 @@ if (named && named.dataset && named.dataset.pg) { page = named.dataset.pg; tabs(
       : await sb.from('bancos_sem_operacao').delete().eq('dia', hojeBR()).eq('banco', banco);
     if (error) return error.message;
     await carregar();
+    return null;
+  };
+  window.gvFurarFila = async (robo) => {
+    const email = ((await sb.auth.getUser()).data.user?.email || '').toLowerCase();
+    const {error} = await sb.from('robos_fura_fila').insert({robo, pedido_por: email});
+    if (error) return error.code === '23505' ? 'já existe um pedido em andamento para este robô' : error.message;
+    await carregar();
+    // Acompanha a entrega (monitor a cada 15 s) sem esperar a atualização normal do painel.
+    [20, 45, 90].forEach((s) => setTimeout(carregar, s * 1000));
     return null;
   };
   async function entrou() {
