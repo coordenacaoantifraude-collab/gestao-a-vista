@@ -272,10 +272,12 @@ font-family:'Sora',sans-serif;font-size:.9375rem;line-height:1.5;color:var(--fg)
 .gv-robo li{font-size:.8125rem;display:grid;grid-template-columns:auto 1fr;gap:.45rem;overflow-wrap:anywhere}
 .gv-robo li b{font-weight:600;font-variant-numeric:tabular-nums}.gv-robo li.erro b{color:var(--red-t)}.gv-robo li.aviso b{color:var(--warn)}
 .gv-robo li.resolvido{color:var(--mut)}.gv-robo li.resolvido b{color:var(--mut)}
-.gv-robo .ff{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:.45rem}
-.gv-robo .ff .meta{flex:1 1 10rem}
-.gv-robo .ff .gv-btn{font-size:.8125rem;padding:.3rem .7rem}
-.gv-robo .ff .gv-btn:disabled{opacity:.55;cursor:default}
+#gv-ff .gv-btn{font-size:.8125rem;padding:.3rem .8rem;white-space:nowrap}
+#gv-ff .gv-btn:disabled{opacity:.55;cursor:default}
+#gv-ff td small{font-size:.75rem;color:var(--mut);display:inline-block;min-width:12rem;max-width:22rem;overflow-wrap:anywhere}
+#gv-ff td{white-space:nowrap}#gv-ff td:last-child{white-space:normal}
+#gv-ff td small.gv-ff-erro{color:var(--red-t)}
+#gv-ff td,#gv-ff-hist td{vertical-align:middle}
 .gv-alerts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem}
 .gv-alerts li{display:grid;grid-template-columns:auto 1fr;gap:.7rem;border:1px solid var(--line);border-radius:1rem;padding:.65rem .8rem;background:var(--glass)}
 .gv-alerts li .ai{font-size:1.125rem;margin-top:.1rem;color:var(--mut)}
@@ -318,6 +320,7 @@ font-family:'Sora',sans-serif;font-size:.9375rem;line-height:1.5;color:var(--fg)
         <button role="tab" id="tab-importacao" aria-selected="false" data-pg="importacao"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> Importações</button>
         <button role="tab" id="tab-propostas" aria-selected="false" data-pg="propostas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/></svg> Propostas</button>
         <button role="tab" id="tab-produtividade" aria-selected="false" data-pg="produtividade"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/></svg> Produtividade</button>
+        <button role="tab" id="tab-furafila" aria-selected="false" data-pg="furafila"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m13 19 9-7-9-7v14Z"/><path d="m2 19 9-7-9-7v14Z"/></svg> Fura-fila</button>
         <button role="tab" id="tab-robos" aria-selected="false" data-pg="robos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><path d="M9 13v2"/><path d="M15 13v2"/></svg> Robôs</button>
       </div>
     </div>
@@ -397,6 +400,19 @@ font-family:'Sora',sans-serif;font-size:.9375rem;line-height:1.5;color:var(--fg)
       <div class="gv-sec"><h2 id="sec-robos">Acompanhamento dos robôs</h2><span id="gv-robos-hora">—</span></div>
       <div class="gv-robos" id="gv-robos"></div>
       <p class="gv-note" style="margin-top:.6rem">O monitor confere a cada 2 minutos, no notebook dos robôs, se cada um está ligado e lê o log de hoje. Erro ou aviso da última 1 h só pinta o cartão se o robô ainda não completou um ciclo com sucesso depois dele; os já superados aparecem apagados, com "(resolvido)", e o aviso de rotina "Início do robô: confirme o login" não pinta o cartão. "Sem atividade" é robô ligado que não registra nada há mais de 40 min em horário de trabalho. Por privacidade, números longos (CPF, conta, proposta) e e-mails aparecem mascarados.</p>
+    </div>
+  </section>
+
+  <section id="pg-furafila" aria-labelledby="tab-furafila" hidden style="display:flex;flex-direction:column;gap:1rem">
+    <div class="gv-panel">
+      <div class="gv-sec"><h2 id="sec-ff">Fila dos robôs de importação</h2><span id="gv-ff-hora">—</span></div>
+      <p class="gv-note" style="margin:-.4rem 0 .8rem">Cada robô importa a cada 20 a 30 min. Precisa de uma base antes? Clique em <b>Furar fila</b>: o robô sai da espera e roda o ciclo em menos de 1 minuto. A fila está na ordem do próximo ciclo.</p>
+      <div class="gv-scroll" style="max-height:none"><table id="gv-ff"><thead><tr><th class="n">#</th><th>Banco</th><th>Furar fila</th><th>Próximo ciclo</th><th>Robô</th><th>Último ciclo</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="gv-panel">
+      <div class="gv-sec"><h2 id="sec-ff-hist">Pedidos de hoje</h2><span>Quem furou a fila e quando o robô começou</span></div>
+      <div class="gv-scroll"><table id="gv-ff-hist"><thead><tr><th>Pedido às</th><th>Banco</th><th>Pedido por</th><th>Situação</th><th>Robô começou às</th></tr></thead><tbody></tbody></table></div>
+      <p class="gv-note" style="margin-top:.6rem">O monitor no notebook dos robôs entrega o pedido em até 15 s e o robô começa em até 10 s. Se o robô estiver no meio de um ciclo, ele termina esse e já começa outro. Pedido que o robô não atende em 30 min (desligado, parado ou esperando login) expira sozinho.</p>
     </div>
   </section>
 
@@ -535,7 +551,7 @@ let page = 'agora', sortK = 'sem_atuacao', sortDir = -1;
 
 function tabs() {
   document.querySelectorAll('.gv-tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.pg === page)));
-  ['agora', 'sla', 'importacao', 'propostas', 'produtividade', 'robos'].forEach((p) => { $('#pg-' + p).hidden = p !== page; });
+  ['agora', 'sla', 'importacao', 'propostas', 'produtividade', 'furafila', 'robos'].forEach((p) => { $('#pg-' + p).hidden = p !== page; });
 }
 document.querySelectorAll('.gv-tabs button').forEach((b) => b.addEventListener('click', () => { page = b.dataset.pg; tabs(); dash.setLink(b.id); render(); }));
 $('#gv-q').addEventListener('input', () => render());
@@ -704,6 +720,7 @@ function render() {
   if (page === 'propostas') lista(d('fila'));
   if (page === 'produtividade') produtividade(window.gvProd);
   if (page === 'robos') robos(window.gvRobos);
+  if (page === 'furafila') furaFilaAba(window.gvRobos);
 }
 
 // Robôs: vem de window.gvRobos (tabela robos_status, gravada pelo monitor a cada 2 minutos).
@@ -742,33 +759,64 @@ function robos(r) {
       });
       c.append(ul);
     } else c.append(h('div', 'meta', 'Nenhum erro ou aviso hoje.'));
-    if (x.robo !== 'gestao-a-vista') c.append(furaFila(x, (r.fila || {})[x.robo]));
     return c;
   }));
 }
 
-// Fura-fila (16/12/2026): pede que o robô de importação rode um ciclo agora, sem esperar os
-// 20-30 min. O monitor no notebook entrega o pedido em até 15 s; o robô começa em até 10 s.
-const FF_TXT = {pedido: 'aguardando o monitor', entregue: 'entregue, o robô começa em segundos',
-  iniciado: 'ciclo começou', expirado: 'o robô não atendeu (ocupado, parado ou pedindo login)'};
-function furaFila(x, p) {
-  const box = h('div', 'ff');
-  const aberto = p && (p.situacao === 'pedido' || p.situacao === 'entregue');
-  const quem = p ? String(p.pedido_por || '').split('@')[0] : '';
-  box.append(h('span', 'meta', !p ? 'Precisa importar antes do próximo ciclo? Fure a fila.'
-    : 'Fura-fila às ' + hhmm(p.pedido_em) + (quem ? ' (' + quem + ')' : '') + ': ' + FF_TXT[p.situacao]
-      + (p.situacao === 'iniciado' && p.iniciado_em ? ' às ' + hhmm(p.iniciado_em) : '')));
-  const b = h('button', 'gv-btn', aberto ? 'Na fila…' : 'Furar fila'); b.type = 'button';
-  b.disabled = aberto || !x.rodando;
-  b.title = !x.rodando ? 'O robô está desligado' : aberto ? 'Já há um pedido em andamento' : 'Rodar um ciclo deste robô agora';
-  b.addEventListener('click', async () => {
-    if (!confirm('Furar a fila do robô ' + x.nome + '?\n\nEle sai da espera e roda um ciclo de importação agora.')) return;
-    b.disabled = true; b.textContent = 'Pedindo…';
-    const erro = await window.gvFurarFila(x.robo);
-    if (erro) { alert('Não foi possível pedir: ' + erro); b.disabled = false; b.textContent = 'Furar fila'; }
-  });
-  box.append(b);
-  return box;
+// Aba Fura-fila (16/12/2026): fila dos robôs de importação na ordem do próximo ciclo; o botão pede
+// que o robô rode um ciclo agora. O monitor entrega o pedido em até 15 s; o robô começa em até 10 s.
+const BANCO_ROBO = {'robo-agora': 'Capital Consig (Agora)', 'robo-facta': 'Facta', 'robo-finanto': 'Finanto',
+  'robo-kovr': 'Kovr', 'robo-meucashcard': 'Meu Cash Card', 'robo-nossafintech': 'Nossa Fintech',
+  'robo-parana': 'Paraná', 'robo-safra-webdec': 'Safra', 'robo-santander': 'Santander FVE', 'robo-senff': 'Senff'};
+const FF_SIT = {pedido: ['Na fila', 'warn'], entregue: ['Entregue ao robô', 'warn'], iniciado: ['Atendido', 'ok'],
+  expirado: ['Expirou (robô não atendeu)', 'bad']};
+function furaFilaAba(r) {
+  const tb = $('#gv-ff tbody'), th = $('#gv-ff-hist tbody');
+  const linhaVazia = (tbody, cols, txt) => { const tr = document.createElement('tr'); const td = h('td', '', txt); td.colSpan = cols; tr.append(td); tbody.replaceChildren(tr); };
+  if (!r) { linhaVazia(tb, 6, 'Carregando…'); return; }
+  if (r.erro) { linhaVazia(tb, 6, 'Não foi possível ler os robôs: ' + r.erro); return; }
+  const pedidos = r.pedidos || [], agoraMs = Date.now();
+  const aberto = (robo) => pedidos.find((p) => p.robo === robo && (p.situacao === 'pedido' || p.situacao === 'entregue'));
+  const lista = r.linhas.filter((x) => x.robo !== 'gestao-a-vista')
+    .sort((a, b) => (b.rodando - a.rodando) || String(a.proximo_ciclo || '9').localeCompare(String(b.proximo_ciclo || '9')) || a.nome.localeCompare(b.nome));
+  const ultimo = r.linhas.reduce((a, x) => (x.atualizado_em > a ? x.atualizado_em : a), '');
+  $('#gv-ff-hora').textContent = ultimo ? 'Conferido às ' + hhmm(ultimo) : 'Monitor ainda não enviou dados';
+  let pos = 0;
+  tb.replaceChildren(...lista.map((x) => {
+    const tr = document.createElement('tr');
+    const [rot, tom] = x.rodando ? (ROBO_ST[x.situacao] || [x.situacao, '']) : ['Desligado', 'bad'];
+    const st = h('td'); st.append(h('i', 'gv-dot ' + tom), document.createTextNode(' ' + rot));
+    let prox = '—';
+    if (x.rodando && x.proximo_ciclo) {
+      const min = Math.round((new Date(x.proximo_ciclo).getTime() - agoraMs) / 60000);
+      prox = hhmm(x.proximo_ciclo) + (min > 0 ? ' (em ' + min + ' min)' : ' (agora)');
+    }
+    const ult = h('td'); ult.append(document.createTextNode(x.ultimo_ciclo ? hhmm(x.ultimo_ciclo) : '—'));
+    if (x.ultimo_resultado) { ult.append(h('br'), h('small', /^Erro/.test(x.ultimo_resultado) ? 'gv-ff-erro' : 'gv-ff-res', x.ultimo_resultado)); }
+    const acao = h('td'), p = aberto(x.robo);
+    const b = h('button', 'gv-btn', p ? (p.situacao === 'pedido' ? 'Na fila…' : 'Começando…') : 'Furar fila'); b.type = 'button';
+    b.disabled = !!p || !x.rodando;
+    b.title = !x.rodando ? 'O robô está desligado' : p ? 'Já há um pedido em andamento' : 'Rodar um ciclo deste robô agora';
+    b.addEventListener('click', async () => {
+      if (!confirm('Furar a fila de ' + (BANCO_ROBO[x.robo] || x.nome) + '?\n\nO robô sai da espera e roda um ciclo de importação agora.')) return;
+      b.disabled = true; b.textContent = 'Pedindo…';
+      const erro = await window.gvFurarFila(x.robo);
+      if (erro) { alert('Não foi possível pedir: ' + erro); b.disabled = false; b.textContent = 'Furar fila'; }
+    });
+    acao.append(b);
+    const bc = h('td'); bc.append(h('b', '', BANCO_ROBO[x.robo] || x.nome));
+    tr.append(h('td', 'n', x.rodando ? String(++pos) : '—'), bc, acao, h('td', '', prox), st, ult);
+    return tr;
+  }));
+  if (!lista.length) linhaVazia(tb, 6, 'Nenhum robô informado ainda.');
+  if (!pedidos.length) { linhaVazia(th, 5, 'Nenhum pedido hoje.'); return; }
+  th.replaceChildren(...pedidos.map((p) => {
+    const tr = document.createElement('tr'), [rot, tom] = FF_SIT[p.situacao] || [p.situacao, ''];
+    const st = h('td'); st.append(h('i', 'gv-dot ' + tom), document.createTextNode(' ' + rot));
+    tr.append(h('td', '', hhmm(p.pedido_em)), h('td', '', BANCO_ROBO[p.robo] || p.robo),
+      h('td', '', String(p.pedido_por || '').split('@')[0]), st, h('td', '', p.iniciado_em ? hhmm(p.iniciado_em) : '—'));
+    return tr;
+  }));
 }
 
 // Produtividade: vem de window.gvProd (carregado no script de login). O banco de dados já filtra:
@@ -901,13 +949,11 @@ if (named && named.dataset && named.dataset.pg) { page = named.dataset.pg; tabs(
       meu: meu.data || null, admin: !!window.gvAdmin, linhas,
       atualizado: deHoje.reduce((a, r) => (r.atualizado_em > a ? r.atualizado_em : a), '') || null};
     // Status dos robôs (aba Robôs). Se falhar, só essa aba mostra o erro.
-    const rb = await sb.from('robos_status').select('robo,nome,rodando,situacao,ultima_atividade,eventos,atualizado_em');
-    // Fura-fila de hoje: o pedido mais recente de cada robô.
+    const rb = await sb.from('robos_status').select('robo,nome,rodando,situacao,ultima_atividade,eventos,atualizado_em,proximo_ciclo,ultimo_ciclo,ultimo_resultado');
+    // Pedidos de fura-fila de hoje (horário de Brasília), mais recentes primeiro.
     const ff = await sb.from('robos_fura_fila').select('robo,situacao,pedido_por,pedido_em,iniciado_em')
-      .gte('pedido_em', new Date(Date.now() - 12 * 3600000).toISOString()).order('pedido_em', {ascending: false}).limit(200);
-    const fila = {};
-    (ff.data || []).forEach((p) => { if (!fila[p.robo]) fila[p.robo] = p; });
-    window.gvRobos = rb.error ? {erro: rb.error.message} : {linhas: rb.data || [], fila};
+      .gte('pedido_em', hojeBR() + 'T00:00:00-03:00').order('pedido_em', {ascending: false}).limit(200);
+    window.gvRobos = rb.error ? {erro: rb.error.message} : {linhas: rb.data || [], pedidos: ff.data || []};
     dash._carregar(conj);
   }
   const hojeBR = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Sao_Paulo'}).format(new Date());
